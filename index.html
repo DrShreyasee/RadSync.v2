@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Dr. Shreyasee Karmakar" />
+  <meta name="copyright" content="© Dr. Shreyasee Karmakar" />
+  <title>RadSync</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="role-reception">
+
+<header class="app-header">
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <h1>RadSync</h1>
+      <p class="tagline">Daily board for reception &amp; radiation therapy technologists</p>
+      <p class="authors">Developed by <strong>Dr. Shreyasee Karmakar</strong> · © <span class="year"></span></p>
+    </div>
+    <p class="hospital-label" id="hospitalLabel"></p>
+  </div>
+  <div class="header-right">
+    <button class="btn ghost" id="lockBtn" type="button" title="Log out of RadSync">Log out</button>
+    <div class="role-switch" role="group" aria-label="Choose your role">
+      <span class="role-label">I am:</span>
+      <button type="button" data-role="reception">Reception</button>
+      <button type="button" data-role="technologist">Technologist</button>
+    </div>
+    <div class="clock">
+      <span id="clockTime">--:--:--</span>
+      <small id="clockDate"></small>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="summary" id="summary"></section>
+
+  <section class="card" id="addCard">
+    <h2 id="formTitle">Add patient</h2>
+    <p class="hint">Patients stay on the board every day until they are removed. Each morning their status and bladder times are cleared automatically.</p>
+    <form id="patientForm" autocomplete="off">
+      <input type="hidden" name="editId" />
+      <label>List
+        <select name="ptype">
+          <option value="treatment">Treatment</option>
+          <option value="simulation">Simulation</option>
+          <option value="blood">Blood product irradiation</option>
+        </select>
+      </label>
+      <label>Name
+        <input name="pname" placeholder="Full name" required />
+      </label>
+      <label>UHID
+        <input name="uhid" placeholder="Hospital ID" required />
+      </label>
+      <label>Age
+        <input type="number" name="age" min="0" max="120" placeholder="Years" required />
+      </label>
+      <label>Gender
+        <select name="gender" required>
+          <option value="">Select</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="bladder" /> Bladder protocol
+      </label>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" id="submitBtn">Add patient</button>
+        <button class="btn ghost" type="button" id="cancelEdit" hidden>Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card board-tools">
+    <div class="list-head">
+      <div class="legend">
+        <span><i class="chip st-waiting"></i>Not arrived</span>
+        <span><i class="chip st-arrived"></i>Arrived, waiting for technologist</span>
+        <span><i class="chip st-treating"></i>On couch</span>
+        <span><i class="chip st-done"></i>Completed today</span>
+        <span><i class="chip chip-new"></i>New patient (added today)</span>
+      </div>
+      <div class="list-tools">
+        <input type="search" id="search" placeholder="Search name or UHID" />
+        <button class="btn" id="reportBtn" type="button">Daily report</button>
+        <button class="btn ghost reception-only" id="newDayBtn" type="button">Start new day</button>
+        <button class="btn ghost reception-only" id="backupBtn" type="button">Back up list</button>
+        <button class="btn ghost reception-only" id="restoreBtn" type="button">Restore list</button>
+        <input type="file" id="restoreFile" accept=".csv,.json" hidden />
+        <button class="btn ghost reception-only" id="settingsBtn" type="button">Hospital settings</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card board-card">
+    <h2>Patients on treatment <span class="count" id="count-treatment"></span></h2>
+    <div class="table-wrap">
+      <table class="board">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>UHID</th><th>Age</th><th>Gender</th>
+            <th>Status</th><th>Bladder protocol</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody data-type="treatment"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card board-card sim-card">
+    <h2>Simulation patients <span class="count" id="count-simulation"></span></h2>
+    <div class="table-wrap">
+      <table class="board">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>UHID</th><th>Age</th><th>Gender</th>
+            <th>Status</th><th>Bladder protocol</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody data-type="simulation"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card board-card blood-card">
+    <h2>Blood product irradiation <span class="count" id="count-blood"></span></h2>
+    <div class="table-wrap">
+      <table class="board">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>UHID</th><th>Age</th><th>Gender</th>
+            <th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody data-type="blood"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card report" id="report" hidden>
+    <div class="report-head">
+      <div>
+        <h2>RadSync Daily Treatment Report</h2>
+        <p id="reportMeta" class="muted"></p>
+      </div>
+      <div class="report-actions no-print">
+        <button class="btn primary" id="printReport" type="button">Print report</button>
+        <button class="btn ghost" id="closeReport" type="button">Close</button>
+      </div>
+    </div>
+
+    <div id="reportSummary" class="report-summary"></div>
+    <div id="reportContent"></div>
+
+    <div class="signoff">
+      <label>Prepared By (Technologist)
+        <input id="reportBy" placeholder="Enter your name" />
+      </label>
+      <div class="sign-line">Signature</div>
+    </div>
+    <p class="report-foot">Generated by RadSync © <span class="year"></span> Dr. Shreyasee Karmakar</p>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <p><strong>RadSync</strong> © <span class="year"></span> Dr. Shreyasee Karmakar. All rights reserved.</p>
+  <p class="small">Patient data is stored only in this browser on this computer. It is never sent to any server or other hospital.</p>
+</footer>
+
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <div class="logo">R</div>
+    <h2>RadSync</h2>
+
+    <form id="setupForm" autocomplete="off" hidden>
+      <p class="gate-intro">Set up RadSync for your hospital. Patient data stays on this computer and is never shared with any other hospital.</p>
+      <label>Hospital name
+        <input name="hospital" required />
+      </label>
+      <label>Create password
+        <input type="password" name="pw" minlength="4" required autocomplete="new-password" />
+      </label>
+      <label>Confirm password
+        <input type="password" name="pw2" required autocomplete="new-password" />
+      </label>
+      <p class="gate-error" hidden></p>
+      <button class="btn primary" type="submit">Save and open RadSync</button>
+    </form>
+
+    <form id="loginForm" autocomplete="off" hidden>
+      <p class="gate-hospital" id="loginHospital"></p>
+      <label>Password
+        <input type="password" name="pw" required autocomplete="current-password" />
+      </label>
+      <p class="gate-error" hidden></p>
+      <button class="btn primary" type="submit">Unlock</button>
+      <button class="link-btn" type="button" id="forgotBtn">Forgot password?</button>
+    </form>
+
+    <form id="settingsForm" autocomplete="off" hidden>
+      <p class="gate-intro">Hospital settings</p>
+      <label>Current password
+        <input type="password" name="current" required autocomplete="current-password" />
+      </label>
+      <label>Hospital name
+        <input name="hospital" required />
+      </label>
+      <label>New password (leave blank to keep the current one)
+        <input type="password" name="pw" minlength="4" autocomplete="new-password" />
+      </label>
+      <label>Confirm new password
+        <input type="password" name="pw2" autocomplete="new-password" />
+      </label>
+      <p class="gate-error" hidden></p>
+      <div class="gate-actions">
+        <button class="btn primary" type="submit">Save</button>
+        <button class="btn ghost" type="button" id="settingsCancel">Cancel</button>
+      </div>
+    </form>
+
+    <p class="gate-foot">RadSync © <span class="year"></span> Dr. Shreyasee Karmakar</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
